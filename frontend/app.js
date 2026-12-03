@@ -51,7 +51,8 @@ document.addEventListener("click",async e=>{
  const b=e.target.closest("[data-action]");if(!b||busy)return;
  const id=b.dataset.id, action=b.dataset.action;
  if(action==="cancel"){dialog.close();return;}
- if(action==="menu"){const open=document.querySelector("#sidebar").classList.toggle("open");b.setAttribute("aria-expanded",String(open));return;}
+ if(action==="menu"){const open=document.querySelector("#sidebar").classList.toggle("open");b.setAttribute("aria-expanded",String(open));if(open)document.querySelector("[data-action=close-menu]")?.focus();return;}
+ if(action==="close-menu"){document.querySelector("#sidebar").classList.remove("open");const trigger=document.querySelector("[data-action=menu]");trigger?.setAttribute("aria-expanded","false");trigger?.focus();return;}
  if(action==="retry"){state=null;navigate();return;}
  if(action==="upload"){openUpload();return;}
  if(action==="backup"){openBackup();return;}
