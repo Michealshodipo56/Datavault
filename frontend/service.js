@@ -1,0 +1,97 @@
+import {config} from "./config.js";
+export const preview = !config.apiBase;
+const base = config.apiBase.replace(/\/$/, "");
+const empty = () => ({files:[],backups:[],activity:[],settings:{rpo:24,rto:2,frequency:"manual",offsite:false},profile:{name:"Local workspace"}});
+const uid = () => crypto.randomUUID();
+const stamp = () => new Date().toISOString();
+const hash = async blob => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer())),b=>b.toString(16).padStart(2,"0")).join("");
+const open = () => new Promise((resolve,reject)=>{
+ const request=indexedDB.open("datavault-preview",1);
+ request.onupgradeneeded=()=>request.result.createObjectStore("workspace");
+ request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+});
+async function read(){
+ const db=await open();
+ try{return await new Promise((resolve,reject)=>{const r=db.transaction("workspace").objectStore("workspace").get("state");r.onsuccess=()=>resolve(r.result||empty());r.onerror=()=>reject(r.error);});}
+ finally{db.close();}
+}
+async function write(state){
+ const db=await open();
+ try{await new Promise((resolve,reject)=>{const t=db.transaction("workspace","readwrite");t.objectStore("workspace").put(state,"state");t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error("Storage transaction aborted"));});}
+ finally{db.close();}
+}
+const strip = ({blob,...f}) => f;
+function publicState(s){return {...s,files:s.files.map(strip),backups:s.backups.map(({entries,removed,...b})=>b)};}
+function log(s,title,detail){s.activity.unshift({id:uid(),at:stamp(),title,detail});s.activity=s.activity.slice(0,100);}
+function materialize(s,id,seen=new Set()){
+ if(seen.has(id))throw new Error("Invalid backup chain");seen.add(id);
+ const b=s.backups.find(x=>x.id===id);if(!b)throw new Error("A required backup is missing");
+ const m=b.baseId?materialize(s,b.baseId,seen):new Map();
+ for(const key of b.removed)m.delete(key);
+ for(const entry of b.entries)m.set(entry.name,entry);
+ return m;
+}
+async function mutate(fn){const s=await read();await fn(s);await write(s);return publicState(s);}
+const local={
+ load:async()=>publicState(await read()),
+ upload: files=>mutate(async s=>{for(const file of files){
+  if(file.size>25*1024*1024)throw new Error("Preview limit: 25 MB per file.");
+  const item={id:uid(),name:file.name,size:file.size,type:file.type||"application/octet-stream",at:stamp(),hash:await hash(file),blob:file};
+  s.files=s.files.filter(f=>f.name!==item.name);s.files.push(item);
+ }log(s,"Files added",files.length+" file(s) added to this browser workspace");}),
+ removeFile:id=>mutate(s=>{const f=s.files.find(x=>x.id===id);if(!f)throw new Error("File not found");s.files=s.files.filter(x=>x.id!==id);log(s,"File removed",f.name);}),
+ download:async id=>{const f=(await read()).files.find(x=>x.id===id);if(!f)throw new Error("File not found");return f.blob;},
+ createBackup:({name,type})=>mutate(s=>{
+  if(!["full","incremental","differential"].includes(type))throw new Error("Unsupported backup type");
+  const previous=s.backups[0];const full=s.backups.find(x=>x.type==="full");
+  if(type!=="full"&&!full)throw new Error("Create a full backup first.");
+  if(!s.files.length&&!previous)throw new Error("Add a file before creating a backup.");
+  const baseId=type==="full"?null:type==="differential"?full.id:previous.id;
+  const old=baseId?materialize(s,baseId):new Map();
+  const entries=s.files.filter(f=>old.get(f.name)?.hash!==f.hash);
+  const removed=[...old.keys()].filter(key=>!s.files.some(f=>f.name===key));
+  s.backups.unshift({id:uid(),name,type,baseId,at:stamp(),size:entries.reduce((a,b)=>a+b.size,0),count:s.files.length,changed:entries.length,verified:false,entries,removed});
+  log(s,"Backup created",name+" · "+type);
+ }),
+ restore:id=>mutate(async s=>{
+  const m=materialize(s,id);
+  for(const f of m.values())if(await hash(f.blob)!==f.hash)throw new Error("Integrity check failed for "+f.name);
+  s.files=[...m.values()].map(f=>({...f,id:uid(),at:stamp()}));log(s,"Workspace restored",s.files.length+" file(s) restored from selected point");
+ }),
+ verify:id=>mutate(async s=>{
+  const b=s.backups.find(x=>x.id===id);if(!b)throw new Error("Backup not found");
+  for(const f of materialize(s,id).values())if(await hash(f.blob)!==f.hash)throw new Error("Integrity check failed for "+f.name);
+  b.verified=true;log(s,"Backup verified",b.name);
+ }),
+ removeBackup:id=>mutate(s=>{
+  if(s.backups.some(b=>b.baseId===id))throw new Error("Another backup depends on this recovery point.");
+  const b=s.backups.find(x=>x.id===id);if(!b)throw new Error("Backup not found");
+  s.backups=s.backups.filter(x=>x.id!==id);log(s,"Backup removed",b.name);
+ }),
+ saveSettings:settings=>mutate(s=>{s.settings={...s.settings,...settings};log(s,"Preferences updated","Recovery objectives saved locally");}),
+ signIn:async()=>{throw new Error("Authentication requires the backend. Use the local preview instead.");},
+ signUp:async()=>{throw new Error("Authentication requires the backend. Use the local preview instead.");},
+ signOut:async()=>{}
+};
+async function request(path,method="GET",body){
+ const isForm=body instanceof FormData;
+ const response=await fetch(base+path,{method,credentials:"include",headers:body&&!isForm?{"Content-Type":"application/json"}:undefined,body:body?(isForm?body:JSON.stringify(body)):undefined});
+ if(!response.ok){let message="Request failed ("+response.status+")";try{const data=await response.json();if(typeof data.message==="string")message=data.message;}catch{}throw new Error(message);}
+ return response;
+}
+const json=async (...args)=>(await request(...args)).json();
+const remote={
+ load:()=>json("/workspace"),
+ upload:files=>{const form=new FormData();for(const file of files)form.append("files",file);return json("/files","POST",form);},
+ removeFile:id=>json("/files/"+encodeURIComponent(id),"DELETE"),
+ download:async id=>(await request("/files/"+encodeURIComponent(id)+"/download")).blob(),
+ createBackup:data=>json("/backups","POST",data),
+ restore:id=>json("/backups/"+encodeURIComponent(id)+"/restore","POST"),
+ verify:id=>json("/backups/"+encodeURIComponent(id)+"/verify","POST"),
+ removeBackup:id=>json("/backups/"+encodeURIComponent(id),"DELETE"),
+ saveSettings:data=>json("/settings","PATCH",data),
+ signIn:data=>json("/auth/login","POST",data),
+ signUp:data=>json("/auth/register","POST",data),
+ signOut:()=>request("/auth/logout","POST")
+};
+export const service=preview?local:remote;
