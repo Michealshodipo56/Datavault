@@ -1,3 +1,4 @@
+import {calculate,comparison} from "../comparison.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {landing,auth,shell,esc,bytes,navItems} from "../views.js";
@@ -18,4 +19,24 @@ test("untrusted file and backup names are escaped",()=>{
  assert.match(pages.recovery(s,"b"),/Restore this point/);
  assert.equal(esc('<&"'),"&lt;&amp;&quot;");
  assert.equal(bytes(1024),"1 KB");
+});
+
+test("backup explorer computes the expected weekly payload and restore chain",()=>{
+ assert.equal(calculate("full",10,1,5).total,70);
+ assert.equal(calculate("full",10,1,5).restoreCount,1);
+ assert.equal(calculate("incremental",10,1,5).total,16);
+ assert.equal(calculate("incremental",10,1,5).restoreCount,6);
+ assert.equal(calculate("differential",10,1,5).total,31);
+ assert.equal(calculate("differential",10,1,5).restoreCount,2);
+ assert.equal(calculate("differential",10,1,0).restoreCount,1);
+ assert.throws(()=>calculate("unknown",10,1));
+ assert.match(comparison(),/data-day/);
+});
+test("file sorting and metadata triggers are rendered",()=>{
+ const s={...state,files:[{id:"z",name:"z.txt",size:30,at:"2026-12-03T00:00:00Z"},{id:"a",name:"a.txt",size:1,at:"2026-12-02T00:00:00Z"}]};
+ const html=pages.files(s,"","name");
+ assert.ok(html.indexOf(">a.txt<")<html.indexOf(">z.txt<"));
+ assert.match(html,/data-action="file-info"/);
+ assert.match(pages.files(s,"z","size"),/1 of 2 files/);
+ assert.match(pages.help(),/What are RPO and RTO/);
 });
