@@ -1,0 +1,34 @@
+# DataVault frontend
+
+An independent static ES-module frontend. No backend, database, production backup engine or credentials are included in this directory.
+
+## Start
+
+From the repository root:
+
+```sh
+cd frontend
+python3 -m http.server 5173
+```
+
+Open http://localhost:5173. Use HTTPS on deployed sites: browser SHA-256 and UUID operations require a secure context. Do not open index.html directly using file://.
+
+## Design
+
+Three directions were considered: a cinematic black cyber-security aesthetic; a conventional light enterprise console; and a forest-green precision vault with editorial typography. The third direction was chosen for trust, legibility, distinctiveness and lightweight SVG motion. The landing experience features an interactive exploded stack of protection layers; the workspace features a selectable recovery timeline. Motion uses CSS, respects reduced-motion preferences and avoids scroll hijacking.
+
+## Local preview
+
+Leave config.js apiBase empty. The workspace uses IndexedDB for non-sensitive demonstration files, recovery points and settings. File uploads/downloads, content hashes, backup method comparison, restore, filtering and deletion operate on real browser-local data. Snapshot payload sizes are logical data copied, not a physical disk allocation measurement. The demo has a 25 MB per-file limit, uses a single workspace, and is intended for a single active tab. It is not a secure backup service. Browser data may be cleared or evicted; all copies are in the same browser origin. No actual independent media, cloud copies, immutable retention, encryption at rest, antivirus, AI monitoring, background schedules, authenticated sessions or system-image recovery are provided in preview. Never use the preview as the only copy of real data.
+
+## Backend agent
+
+See API-CONTRACT.md for the proposed integration interface. Implement the API or adapt service.js to the actual interface; do not modify the workspace UI to hard-code fabricated production results. Set apiBase to the server's HTTPS API endpoint only after testing authentication and authorization. The backend agent owns server-side backup operations, access control, storage, encryption, scheduling, monitoring and deployment infrastructure.
+
+## Deploy frontend
+
+Use a static host with project root set to frontend and no build command; output directory is ".". Hash navigation requires no SPA rewrite. For Vercel select Other framework and frontend root. Configure apiBase before production deployment. Deployment is not automatic from this README.
+
+## Test
+
+Run npm test for module syntax checks and rendering smoke tests. Browser tests are described in QA.md. Production acceptance must also cover authorization, multi-user isolation, restore integrity, physical storage and recovery objectives.
