@@ -23,7 +23,7 @@ Base URL: /api/v1. Errors use an appropriate non-2xx status and JSON { "message"
 | POST | /backups/:id/verify | none | Workspace |
 | POST | /backups/:id/restore | none | Workspace |
 | DELETE | /backups/:id | none | Workspace |
-| PATCH | /settings | rpo, rto, frequency | Workspace |
+| PATCH | /settings | partial settings: rpo, rto, frequency, retentionDays, encrypt, alerts | Workspace |
 
 ## Workspace payload
 
@@ -32,7 +32,7 @@ Base URL: /api/v1. Errors use an appropriate non-2xx status and JSON { "message"
   "files": [{"id":"f1","name":"sample.txt","size":12,"type":"text/plain","at":"2026-12-03T00:00:00Z","hash":"sha256-hex"}],
   "backups": [{"id":"b1","name":"First recovery point","type":"full","baseId":null,"at":"2026-12-03T00:00:00Z","size":12,"count":1,"changed":1,"verified":false}],
   "activity": [{"id":"a1","at":"2026-12-03T00:00:00Z","title":"Backup created","detail":"First recovery point"}],
-  "settings": {"rpo":24,"rto":2,"frequency":"manual","offsite":false},
+  "settings": {"rpo":24,"rto":2,"frequency":"manual","offsite":false,"retentionDays":30,"encrypt":true,"alerts":true},
   "profile": {"name":"Example"}
 }
 ```
@@ -46,3 +46,5 @@ Full copies all current files. Incremental compares with the previous recovery p
 ## Future contracts
 
 Before claiming production readiness, agree on asynchronous jobs/progress, actual storage destination inventory, retention policies and lock enforcement, scheduler state, recovery test records, audit trail pagination, security alert feeds, account recovery, and multi-device/client ingestion. The browser cannot silently back up arbitrary device directories or restore an operating system; a native client would be required for those features.
+
+Protection preferences retentionDays, encrypt and alerts express requested policy, not evidence of actual enforcement. The server must not imply that saving a preference retroactively encrypts, locks or monitors existing backups. Expose separately verified policy state before indicating protection is enabled.
