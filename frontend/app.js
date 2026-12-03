@@ -85,6 +85,7 @@ document.addEventListener("submit",async e=>{
   case "upload":if(!pendingFiles.length){toast("Choose at least one file.");return;}await run(()=>service.upload(pendingFiles),"Files added.");break;
   case "backup":if(!data.name.trim()){toast("Enter a backup name.");return;}await run(()=>service.createBackup({name:data.name.trim(),type:data.type}),"Recovery point created.");break;
   case "confirm":if(confirmation)await run(confirmation,"Operation completed.");break;
+  case "security":await run(()=>service.saveSettings({retentionDays:Number(data.retentionDays),encrypt:data.encrypt==="on",alerts:data.alerts==="on"}),"Protection preferences saved; enforcement not verified.");break;
   case "settings":await run(()=>service.saveSettings({rpo:Number(data.rpo),rto:Number(data.rto),frequency:data.frequency}),"Preferences saved.");break;
  }
 });
