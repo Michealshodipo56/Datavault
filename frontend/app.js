@@ -1,10 +1,10 @@
 import {openCommands} from "./commands.js";
 import {mountComparison} from "./comparison.js";
 import {service,preview} from "./service.js";
-import {landing,auth,shell,navItems,esc,icon,button,link} from "./views.js";
+import {landing,auth,shell,navItems,esc,icon,button,link,bytes,date,titleCase} from "./views.js";
 import * as pages from "./pages.js";
 const app=document.querySelector("#app"), dialog=document.querySelector("#dialog"), notice=document.querySelector("#notice");
-let state=null, query="", filter="all", selected="", busy=false, timer, routeToken=0, pendingFiles=[];
+let state=null, query="", sort="recent", filter="all", selected="", busy=false, timer, routeToken=0, pendingFiles=[];
 const route=()=>location.hash.replace(/^#\/?/,"")||"home";
 function toast(message){notice.textContent=message;clearTimeout(timer);timer=setTimeout(()=>notice.textContent="",4500);}
 function render(){
@@ -13,7 +13,7 @@ function render(){
  if(r==="login"||r==="register"){app.innerHTML=auth(r);return;}
  if(!navItems.some(x=>x[0]===r)){app.innerHTML='<main class="wrap section" id="main"><h1>Page not found</h1><p>That location is not available.</p>'+link("Return home","")+'</main>';return;}
  if(!state){app.innerHTML=shell(r,'<div class="panel" role="status">Loading workspace…</div>');return;}
- let body=r==="files"?pages.files(state,query):r==="backups"?pages.backups(state,filter):r==="recovery"?pages.recovery(state,selected):pages[r](state);
+ let body=r==="files"?pages.files(state,query,sort):r==="backups"?pages.backups(state,filter):r==="recovery"?pages.recovery(state,selected):pages[r](state);
  app.innerHTML=shell(r,body);
 }
 async function navigate(){
@@ -29,6 +29,16 @@ function show(title,body,submitLabel="Confirm",kind="confirm",danger=false){
  pendingFiles=[];
  dialog.innerHTML='<form class="form-grid" data-form="'+esc(kind)+'"><div style="display:flex;justify-content:space-between;align-items:start;gap:10px"><h2 id="dialog-title">'+esc(title)+'</h2><button type="button" class="icon-btn" data-action="cancel" aria-label="Close dialog">'+icon("close")+'</button></div>'+body+'<div class="actions"><button class="btn outline" type="button" data-action="cancel">Cancel</button><button class="btn '+(danger?"danger":"")+'" type="submit">'+esc(submitLabel)+'</button></div></form>';
  if(!dialog.open)dialog.showModal();
+}
+function info(title,body){
+ dialog.innerHTML='<div class="form-grid"><div class="dialog-heading"><h2 id="dialog-title">'+esc(title)+'</h2><button type="button" class="icon-btn" data-action="cancel" aria-label="Close dialog">'+icon("close")+'</button></div>'+body+'<div class="actions">'+button("Close","cancel","outline")+'</div></div>';
+ if(!dialog.open)dialog.showModal();
+}
+const detail=(label,value)=>'<div class="detail-row"><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';
+function refreshFiles(){
+ const fragment=document.createElement("template");fragment.innerHTML=pages.files(state,query,sort);
+ document.querySelector("#file-results").replaceChildren(...fragment.content.querySelector("#file-results").childNodes);
+ document.querySelector("#file-count").textContent=fragment.content.querySelector("#file-count").textContent;
 }
 let confirmation=null;
 function confirm(title,description,callback,label="Confirm",danger=false){confirmation=callback;show(title,'<p>'+esc(description)+'</p>',label,"confirm",danger);}
@@ -63,6 +73,10 @@ document.addEventListener("click",async e=>{
  if(action==="signout"){await run(async()=>{await service.signOut();state=null;location.hash="#/login";},"Signed out.");return;}
  if(!state)return;
  const file=state.files.find(f=>f.id===id), backup=state.backups.find(f=>f.id===id);
+ if(action==="file-info"&&file){
+  info(file.name,'<dl class="detail-list">'+detail("Size",bytes(file.size))+detail("File type",file.type||"Unknown")+detail("Last updated",date(file.at))+detail("SHA-256",file.hash||"Not available")+'</dl><p class="hint">The digest can identify a change to file content. It is not encryption.</p>'+button(icon("download")+" Download file","download","outline",'data-id="'+esc(file.id)+'"'));
+  return;
+ }
  if(action==="download"&&file){await run(async()=>{const blob=await service.download(id);const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);},"Download started.");}
  if(action==="remove-file"&&file)confirm("Remove source file?","Remove "+file.name+" from the source library. Existing recovery points are retained.",()=>service.removeFile(id),"Remove file",true);
  if(action==="remove-backup"&&backup)confirm("Delete recovery point?","Delete "+backup.name+". Dependent backup chains cannot be removed by this action.",()=>service.removeBackup(id),"Delete backup",true);
@@ -74,6 +88,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
  if(e.target.id==="upload-input")setFiles(e.target.files);
+ if(e.target.id==="file-sort"){sort=e.target.value;refreshFiles();}
  if(e.target.id==="backup-filter"){filter=e.target.value;render();}
  if(e.target.id==="method-select")document.querySelector("#method-help").textContent=({full:"Copies every source file.",incremental:"Copies changes since the previous recovery point.",differential:"Copies changes since the last full backup."})[e.target.value];
 });
