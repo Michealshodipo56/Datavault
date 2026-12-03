@@ -1,3 +1,4 @@
+import {mountComparison} from "./comparison.js";
 import {service,preview} from "./service.js";
 import {landing,auth,shell,navItems,esc,icon,button,link} from "./views.js";
 import * as pages from "./pages.js";
@@ -7,7 +8,7 @@ const route=()=>location.hash.replace(/^#\/?/,"")||"home";
 function toast(message){notice.textContent=message;clearTimeout(timer);timer=setTimeout(()=>notice.textContent="",4500);}
 function render(){
  const r=route();
- if(r==="home"){app.innerHTML=landing();return;}
+ if(r==="home"){app.innerHTML=landing();mountComparison(app);return;}
  if(r==="login"||r==="register"){app.innerHTML=auth(r);return;}
  if(!navItems.some(x=>x[0]===r)){app.innerHTML='<main class="wrap section" id="main"><h1>Page not found</h1><p>That location is not available.</p>'+link("Return home","")+'</main>';return;}
  if(!state){app.innerHTML=shell(r,'<div class="panel" role="status">Loading workspace…</div>');return;}
