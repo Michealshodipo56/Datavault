@@ -33,3 +33,23 @@ export function settings(s){
  return head("Settings","Configure recovery objectives and preferences.")+panel("Backup preferences",'<form class="form-grid" data-form="settings"><label class="field">Recovery Point Objective (hours)<input name="rpo" type="number" min="1" max="8760" required value="'+esc(s.settings.rpo)+'"></label><span class="hint">Maximum acceptable amount of lost work, measured in time.</span><label class="field">Recovery Time Objective (hours)<input name="rto" type="number" min="1" max="8760" required value="'+esc(s.settings.rto)+'"></label><span class="hint">Maximum acceptable period of downtime.</span><label class="field">Preferred backup frequency<select name="frequency">'+["manual","daily","weekly","monthly"].map(x=>'<option '+(s.settings.frequency===x?"selected":"")+' value="'+x+'">'+titleCase(x)+'</option>').join("")+'</select></label><p class="hint">'+(preview?"This is a saved preference only. No background scheduler runs in local preview.":"The server must confirm scheduling before it is considered active.")+'</p><button class="btn" type="submit">Save preferences</button></form>')+'<div style="height:16px"></div>'+panel("Connection",'<p>'+ (preview?"Your files and backup copies exist only in this browser. Account authentication, remote storage, background scheduling and production security are not connected.":"This workspace uses the configured server API. Storage and security status must be independently verified.")+'</p><div class="actions">'+link("Account access","login","small outline")+'</div>');
 }
 export function activity(s){return head("Activity","A chronological record of operations in your workspace.")+panel("Workspace events",activityList(s.activity));}
+
+const helpTopics=[
+ ["Getting started",[
+ ["How do I create my first backup?","Open My files and add non-sensitive files. Open Backups, choose New backup, give the point a name and select Full backup. The first full point becomes a base for later backups."],
+ ["Where are my files stored?","In local preview, everything is in browser storage on this device. In connected mode, storage is provided by the configured server. Browser-local storage is not a substitute for an independent backup."]]],
+ ["Backup and recovery",[
+ ["How do the three backup methods differ?","Full backup copies the whole source set. Incremental captures changes since the last recovery point. Differential captures changes since the last full point."],
+ ["What happens when I restore a point?","The current source library is replaced by the reconstructed file set of the selected recovery point. Existing backup points are retained. Create a new point first if you want to preserve current changes."],
+ ["Why can't I delete certain backups?","A later recovery point may depend on the selected backup. Deleting required ancestors would break the recovery chain."],
+ ["Does verification guarantee recovery?","No. Integrity verification checks the stored content against its digest. A full restore test on suitable independent storage is also necessary."]]],
+ ["Protection and planning",[
+ ["What is the 3-2-1 strategy?","Keep three copies of data, across two different types of storage media, with one copy off-site. Add one offline or immutable copy and zero errors after restore testing for 3-2-1-1-0."],
+ ["What are RPO and RTO?","RPO is the acceptable amount of data loss measured in time. RTO is the acceptable downtime after failure."],
+ ["Does DataVault monitor my computer?","A browser alone cannot monitor arbitrary device files or enforce storage retention. Production monitoring and immutability require a connected and configured backend."]]]
+];
+export function help(){
+ return head("Help center","Practical guidance for creating, protecting and restoring recovery points.")+
+ '<section class="help-hero"><div><span class="eyebrow">DataVault field guide</span><h2>Know your way back.</h2><p>Start with a single copy. Build a strategy that fits your files and your tolerance for loss.</p></div><div class="actions">'+link("Open my files","files","light")+link("View recovery points","recovery","light")+'</div></section>'+
+ '<div class="help-topics">'+helpTopics.map(([title,questions])=>panel(title,questions.map(([q,a])=>'<details class="faq"><summary>'+esc(q)+'<span aria-hidden="true">+</span></summary><p>'+esc(a)+'</p></details>').join(""))).join("")+'</div>';
+}
