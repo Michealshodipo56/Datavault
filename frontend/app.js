@@ -1,3 +1,4 @@
+import {openCommands} from "./commands.js";
 import {mountComparison} from "./comparison.js";
 import {service,preview} from "./service.js";
 import {landing,auth,shell,navItems,esc,icon,button,link} from "./views.js";
@@ -54,6 +55,7 @@ document.addEventListener("click",async e=>{
  if(action==="cancel"){dialog.close();return;}
  if(action==="menu"){const open=document.querySelector("#sidebar").classList.toggle("open");b.setAttribute("aria-expanded",String(open));if(open)document.querySelector("[data-action=close-menu]")?.focus();return;}
  if(action==="close-menu"){document.querySelector("#sidebar").classList.remove("open");const trigger=document.querySelector("[data-action=menu]");trigger?.setAttribute("aria-expanded","false");trigger?.focus();return;}
+ if(action==="commands"){openCommands(b);return;}
  if(action==="retry"){state=null;navigate();return;}
  if(action==="upload"){openUpload();return;}
  if(action==="backup"){openBackup();return;}
@@ -78,7 +80,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("dragover",e=>{const drop=e.target.closest("#drop");if(drop){e.preventDefault();drop.classList.add("drag");}});
 document.addEventListener("dragleave",e=>e.target.closest("#drop")?.classList.remove("drag"));
 document.addEventListener("drop",e=>{const drop=e.target.closest("#drop");if(drop){e.preventDefault();drop.classList.remove("drag");setFiles(e.dataTransfer.files);}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){document.querySelector("#sidebar")?.classList.remove("open");document.querySelector(".mobile-menu")?.setAttribute("aria-expanded","false");}});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&navItems.some(x=>x[0]===route())&&!dialog.open&&!busy){e.preventDefault();openCommands(document.activeElement);return;}if(e.key==="Escape"){document.querySelector("#sidebar")?.classList.remove("open");document.querySelector(".mobile-menu")?.setAttribute("aria-expanded","false");}});
 document.addEventListener("submit",async e=>{
  const form=e.target.closest("[data-form]");if(!form)return;e.preventDefault();if(busy)return;
  const data=Object.fromEntries(new FormData(form));
