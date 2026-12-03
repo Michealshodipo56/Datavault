@@ -32,3 +32,6 @@ Use a static host with project root set to frontend and no build command; output
 ## Test
 
 Run npm test for module syntax checks and rendering smoke tests. Browser tests are described in QA.md. Production acceptance must also cover authorization, multi-user isolation, restore integrity, physical storage and recovery objectives.
+
+## Landing motion
+The vault animates continuously with independent layer drift, signal flow and subtle pointer tilt on fine-pointer devices. The pause button stores a session preference. Motion pauses offscreen and when the document is hidden; reduced-motion users see a static illustration. The public frontend URL is https://datavault-cloud.vercel.app. Local preview storage is origin-scoped: browser data on the previous hostname does not automatically migrate. Use non-sensitive test files only. For server implementation, read ../BACKEND_IMPLEMENTATION.md.
