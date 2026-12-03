@@ -1,7 +1,7 @@
 import {config} from "./config.js";
 export const preview = !config.apiBase;
 const base = config.apiBase.replace(/\/$/, "");
-const empty = () => ({files:[],backups:[],activity:[],settings:{rpo:24,rto:2,frequency:"manual",offsite:false},profile:{name:"Local workspace"}});
+const empty = () => ({files:[],backups:[],activity:[],settings:{rpo:24,rto:2,frequency:"manual",offsite:false,retentionDays:30,encrypt:true,alerts:true},profile:{name:"Local workspace"}});
 const uid = () => crypto.randomUUID();
 const stamp = () => new Date().toISOString();
 const hash = async blob => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer())),b=>b.toString(16).padStart(2,"0")).join("");
@@ -31,7 +31,10 @@ function materialize(s,id,seen=new Set()){
  for(const entry of b.entries)m.set(entry.name,entry);
  return m;
 }
-async function mutate(fn){const s=await read();await fn(s);await write(s);return publicState(s);}
+async function mutate(fn){
+ const task=async()=>{const s=await read();await fn(s);await write(s);return publicState(s);};
+ return navigator.locks?navigator.locks.request("datavault-preview-write",task):task();
+}
 const local={
  load:async()=>publicState(await read()),
  upload: files=>mutate(async s=>{for(const file of files){
