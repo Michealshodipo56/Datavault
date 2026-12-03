@@ -86,6 +86,14 @@ document.addEventListener("click",async e=>{
  if(action==="signout"){await run(async()=>{await service.signOut();state=null;location.hash="#/login";},"Signed out.");return;}
  if(!state)return;
  const file=state.files.find(f=>f.id===id), backup=state.backups.find(f=>f.id===id);
+ if(action==="backup-info"&&backup){
+  const chain=[], visited=new Set();let item=backup;let missing=false;
+  while(item&&!visited.has(item.id)){chain.unshift(item);visited.add(item.id);if(!item.baseId)break;item=state.backups.find(b=>b.id===item.baseId);if(!item)missing=true;}
+  if(item?.baseId&&visited.has(item.baseId))missing=true;
+  const list=chain.map((b,i)=>'<div class="chain-item"><span class="chain-index">'+(i+1)+'</span><div><strong>'+esc(b.name)+'</strong><small>'+esc(titleCase(b.type))+' · '+esc(bytes(b.size))+'</small></div></div>').join("");
+  info(backup.name,'<dl class="detail-list">'+detail("Method",titleCase(backup.type))+detail("Created",date(backup.at))+detail("File count",backup.count)+detail("Files copied",backup.changed??"Not reported")+detail("Logical data copied",bytes(backup.size))+detail("Integrity",backup.verified?"Verified":"Not verified")+'</dl><h3>Recovery dependencies</h3>'+(missing?'<p class="warning">The complete dependency chain is not available.</p>':'')+'<div class="chain-list">'+list+'</div><div class="actions">'+button("Verify","verify","outline",'data-id="'+esc(backup.id)+'"')+button("Restore point","restore","",'data-id="'+esc(backup.id)+'"')+'</div>');
+  return;
+ }
  if(action==="file-info"&&file){
   info(file.name,'<dl class="detail-list">'+detail("Size",bytes(file.size))+detail("File type",file.type||"Unknown")+detail("Last updated",date(file.at))+detail("SHA-256",file.hash||"Not available")+'</dl><p class="hint">The digest can identify a change to file content. It is not encryption.</p>'+button(icon("download")+" Download file","download","outline",'data-id="'+esc(file.id)+'"'));
   return;
