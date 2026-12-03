@@ -1,0 +1,21 @@
+.hero .vault-motion{width:100%;max-width:600px;transform:perspective(1100px) rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));transition:transform .8s var(--ease);padding:10px 0 20px;pointer-events:none}
+.hero .vault-art{max-width:none;transform-origin:50% 55%;animation:vault-breathe 8s ease-in-out infinite}
+.hero .vault-drift{transform-box:fill-box;transform-origin:center;animation:layer-drift 6.8s ease-in-out infinite}
+.hero .drift-bottom{--lift:4px;animation-delay:-2.1s}
+.hero .drift-middle{--lift:7px;animation-delay:-.9s}
+.hero .drift-top{--lift:10px;animation-delay:-3.3s}
+.hero .vault-signal{opacity:.75;animation:signal-breathe 4.5s ease-in-out infinite}
+.hero .vault-signal path{animation:signal-travel 4.5s linear infinite}
+.hero .vault-signal path:last-child{animation-delay:-2.25s}
+.hero .vault-scene:before{animation:ambient-breathe 8s ease-in-out infinite;transform-origin:center}
+@keyframes vault-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes layer-drift{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-1 * var(--lift)))}}
+@keyframes signal-travel{from{stroke-dashoffset:0}to{stroke-dashoffset:-252}}
+@keyframes signal-breathe{0%,100%{opacity:.3}50%{opacity:.8}}
+@keyframes ambient-breathe{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+.motion-toggle{position:absolute;z-index:2;top:43px;right:0;display:flex;align-items:center;gap:7px;padding:7px 9px;background:#ffffff08;color:#c5d3c0;border:1px solid #ffffff29;border-radius:5px;font-size:11px;min-height:34px;transition:background .25s,color .25s}
+.motion-toggle:hover{background:#ffffff18;color:white}.motion-symbol{font:700 13px ui-monospace,monospace;min-width:12px;text-align:center}
+.hero .vault-scene[data-motion="paused"] .vault-art,.hero .vault-scene[data-motion="paused"] .vault-drift,.hero .vault-scene[data-motion="paused"] .vault-signal,.hero .vault-scene[data-motion="paused"] .vault-signal path,.hero .vault-scene[data-motion="paused"]:before,.hero .vault-scene[data-motion="offscreen"] .vault-art,.hero .vault-scene[data-motion="offscreen"] .vault-drift,.hero .vault-scene[data-motion="offscreen"] .vault-signal,.hero .vault-scene[data-motion="offscreen"] .vault-signal path,.hero .vault-scene[data-motion="offscreen"]:before{animation-play-state:paused}
+.hero .vault-scene[data-motion="paused"] .vault-motion,.hero .vault-scene[data-motion="offscreen"] .vault-motion{transform:none}
+@media(max-width:700px){.hero .vault-motion{padding:4px 0 24px}.hero .vault-art{max-height:285px}.motion-toggle{top:25px;right:0;font-size:10px;min-height:34px}.hero .drift-top{--lift:7px}.hero .drift-middle{--lift:5px}.hero .drift-bottom{--lift:3px}}
+@media(prefers-reduced-motion:reduce){.hero .vault-art,.hero .vault-drift,.hero .vault-signal,.hero .vault-signal path,.hero .vault-scene:before{animation:none!important}.hero .vault-motion{transform:none!important}.motion-toggle{display:none}}
