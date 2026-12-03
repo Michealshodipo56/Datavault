@@ -50,13 +50,25 @@ async function run(task,message){
  catch(e){toast(e.message||"Something went wrong.");return false;}
  finally{busy=false;app.removeAttribute("aria-busy");controls.forEach(b=>b.disabled=false);}
 }
-function openUpload(){show("Add files",'<p>Choose files to add to your source library. '+(preview?"Use non-sensitive files under 25 MB each.":"Files are uploaded to your connected server.")+'</p><label class="drop" id="drop">Drop files here or browse<br><input type="file" id="upload-input" multiple aria-label="Choose files"></label><p class="hint" id="file-selection">No files selected.</p>',"Add files","upload");}
+function openUpload(){show("Add files",'<p>Choose files to add to your source library. '+(preview?"Use non-sensitive files under 25 MB each.":"Files are uploaded to your connected server.")+'</p><label class="drop" id="drop">Drop files here or browse<br><input type="file" id="upload-input" multiple aria-label="Choose files"></label><div class="upload-summary" id="file-selection" aria-live="polite"><p class="hint">No files selected.</p></div>',"Add files","upload");drawPendingFiles();}
 function openBackup(){
  if(!state.files.length&&!state.backups.length){toast("Add a file before creating a backup.");location.hash="#/files";return;}
  const full=state.backups.some(b=>b.type==="full");
  show("Create recovery point",'<label class="field">Backup name<input name="name" required maxlength="100" value="Backup '+esc(new Date().toLocaleDateString())+'"></label><label class="field">Backup method<select name="type" id="method-select"><option value="full">Full backup</option><option value="incremental" '+(!full?"disabled":"")+'>Incremental backup</option><option value="differential" '+(!full?"disabled":"")+'>Differential backup</option></select></label><p class="hint" id="method-help">Copies every source file. '+(!full?"A full backup is required first.":"")+'</p>',"Create backup","backup");
 }
-function setFiles(files){pendingFiles=Array.from(files);document.querySelector("#file-selection").textContent=pendingFiles.length?pendingFiles.length+" file(s): "+pendingFiles.map(f=>f.name).join(", "):"No files selected.";}
+function drawPendingFiles(){
+ const node=document.querySelector("#file-selection");if(!node)return;
+ const names=new Set(state?.files.map(f=>f.name)||[]);
+ const total=pendingFiles.reduce((sum,f)=>sum+f.size,0);
+ const rows=pendingFiles.map((f,i)=>'<div class="upload-row">'+icon("file")+'<div><strong>'+esc(f.name)+'</strong><small>'+bytes(f.size)+(names.has(f.name)?" · Replaces existing file":"")+(preview&&f.size>25*1024*1024?" · Exceeds preview limit":"")+'</small></div><button class="icon-btn" data-action="unselect-file" data-id="'+i+'" type="button" aria-label="Remove '+esc(f.name)+' from selection">'+icon("close")+'</button></div>').join("");
+ node.innerHTML=pendingFiles.length?'<div class="upload-total"><strong>'+pendingFiles.length+' selected</strong><span>'+bytes(total)+'</span></div><div class="upload-rows">'+rows+'</div>':'<p class="hint">No files selected.</p>';
+ const submit=dialog.querySelector('button[type="submit"]');
+ if(submit)submit.disabled=!pendingFiles.length||(preview&&pendingFiles.some(f=>f.size>25*1024*1024));
+}
+function setFiles(files){
+ const merged=new Map(pendingFiles.map(f=>[f.name,f]));for(const f of files)merged.set(f.name,f);
+ pendingFiles=[...merged.values()];drawPendingFiles();
+}
 document.addEventListener("click",async e=>{
  const scroll=e.target.closest("[data-scroll]");if(scroll){e.preventDefault();document.getElementById(scroll.dataset.scroll)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return;}
  const layer=e.target.closest("[data-layer]");if(layer?.tagName==="BUTTON"){const scene=layer.closest(".vault-scene");scene.dataset.layer=layer.dataset.layer;scene.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===layer)));return;}
@@ -68,6 +80,7 @@ document.addEventListener("click",async e=>{
  if(action==="commands"){openCommands(b);return;}
  if(action==="retry"){state=null;navigate();return;}
  if(action==="upload"){openUpload();return;}
+ if(action==="unselect-file"){pendingFiles.splice(Number(id),1);drawPendingFiles();return;}
  if(action==="backup"){openBackup();return;}
  if(action==="select-recovery"){selected=id;render();return;}
  if(action==="signout"){await run(async()=>{await service.signOut();state=null;location.hash="#/login";},"Signed out.");return;}
@@ -87,7 +100,7 @@ document.addEventListener("input",e=>{
  if(e.target.id==="file-search"){query=e.target.value;const fragment=document.createElement("template");fragment.innerHTML=pages.files(state,query);document.querySelector("#file-results").replaceChildren(...fragment.content.querySelector("#file-results").childNodes);}
 });
 document.addEventListener("change",e=>{
- if(e.target.id==="upload-input")setFiles(e.target.files);
+ if(e.target.id==="upload-input"){setFiles(e.target.files);e.target.value="";}
  if(e.target.id==="file-sort"){sort=e.target.value;refreshFiles();}
  if(e.target.id==="backup-filter"){filter=e.target.value;render();}
  if(e.target.id==="method-select")document.querySelector("#method-help").textContent=({full:"Copies every source file.",incremental:"Copies changes since the previous recovery point.",differential:"Copies changes since the last full backup."})[e.target.value];
