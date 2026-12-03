@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 5173",
-    "test": "node --check app.js && node --check service.js && node --check views.js && node --check pages.js && node --test tests/render.test.js",
+    "test": "node --check app.js && node --check service.js && node --check views.js && node --check pages.js && node --check comparison.js && node --check commands.js && node --test tests/render.test.js",
     "test:browser": "playwright test"
   },
   "devDependencies": {
