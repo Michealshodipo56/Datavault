@@ -88,7 +88,7 @@ async function request(path,method="GET",body){
   if(response.status===401&&!path.startsWith("/auth/"))accessToken="";
   let message="Request failed ("+response.status+")";
   try{const data=await response.json();if(typeof data.message==="string")message=data.message;}catch{}
-  throw new Error(message);
+  throw Object.assign(new Error(message),{status:response.status});
  }
  return response;
 }
@@ -112,4 +112,5 @@ const remote={
  signUp:data=>signIn("/auth/register",data),
  signOut:async()=>{if(accessToken)await request("/auth/logout","POST");accessToken="";}
 };
+export const hasSession=()=>preview||Boolean(accessToken);
 export const service=preview?local:remote;
