@@ -1,0 +1,9 @@
+# Use the chosen DataVault hostname. Import as a separate block only after checking the existing Caddy layout.
+datavault.example.com {
+    header {
+        Referrer-Policy no-referrer
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+    }
+    reverse_proxy 127.0.0.1:8090
+}

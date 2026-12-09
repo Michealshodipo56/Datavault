@@ -1,0 +1,11 @@
+[Unit]
+Description=Dedicated 1 GB DataVault persistent filesystem
+
+[Mount]
+What=/opt/datavault-volume/data.ext4
+Where=/var/lib/datavault
+Type=ext4
+Options=loop,nodev,nosuid,noexec
+
+[Install]
+WantedBy=multi-user.target
