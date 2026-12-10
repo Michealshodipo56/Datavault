@@ -48,3 +48,9 @@ Full copies all current files. Incremental compares with the previous recovery p
 Before claiming production readiness, agree on asynchronous jobs/progress, actual storage destination inventory, retention policies and lock enforcement, scheduler state, recovery test records, audit trail pagination, security alert feeds, account recovery, and multi-device/client ingestion. The browser cannot silently back up arbitrary device directories or restore an operating system; a native client would be required for those features.
 
 Protection preferences retentionDays, encrypt and alerts express requested policy, not evidence of actual enforcement. The server must not imply that saving a preference retroactively encrypts, locks or monitors existing backups. Expose separately verified policy state before indicating protection is enabled.
+
+## Implemented transport for the single-instance backend
+
+The connected adapter uses JSON `{ "accessToken": "...", "tokenType": "Bearer", "expiresIn": 3600 }` from login and registration. It sends `Authorization: Bearer` and omits browser credentials. Tokens are **in memory only**, and are revoked by logout. The static Vercel build remains a local preview until an API URL is configured; the Oracle backend can serve the same UI with its same-origin configuration. There is no silent fallback to preview after a connected error.
+
+Responses include `storage` (workspace-owned encrypted bytes, instance-wide available bytes and limits) and `schedule.nextAt` for server-managed backup cadence. Encryption is required; the server rejects settings trying to disable it. Retention lock and alert preferences do not imply those controls are configured. See [the backend README](../backend/README.md) for actual implemented capabilities.

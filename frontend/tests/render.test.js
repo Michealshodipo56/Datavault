@@ -40,3 +40,11 @@ test("file sorting and metadata triggers are rendered",()=>{
  assert.match(pages.files(s,"z","size"),/1 of 2 files/);
  assert.match(pages.help(),/What are RPO and RTO/);
 });
+
+test("only the production Vercel origin uses Oracle; explicit preview stays local",async()=>{
+ const {apiBaseFor}=await import("../config.js");
+ assert.equal(apiBaseFor(new URL("https://datavault-cloud.vercel.app/#/login")),"https://datavault.145-241-223-113.sslip.io/api/v1");
+ assert.equal(apiBaseFor(new URL("https://datavault-cloud.vercel.app/?preview=1#/overview")),"");
+ assert.equal(apiBaseFor(new URL("https://datavault-ashy.vercel.app/")),"");
+ assert.equal(apiBaseFor(new URL("http://localhost:5173/")),"");
+});
