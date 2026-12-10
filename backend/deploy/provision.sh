@@ -6,7 +6,7 @@ fail() { printf 'DataVault: %s\n' "$*" >&2; exit 1; }
 [[ $EUID == 0 ]] || fail 'Run as an authorized administrator.'
 [[ ${1:-} == --provision-local ]] || fail 'Use --provision-local after reviewing the deployment runbook.'
 repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
-[[ -f $repo/backend/main.py && -f $repo/frontend/index.html ]] || fail 'Run from the DataVault checkout.'
+[[ -f $repo/backend/main.py && -f $repo/index.html ]] || fail 'Run from the DataVault checkout.'
 for command in fallocate mkfs.ext4 findmnt ss systemctl curl openssl python3; do command -v "$command" >/dev/null || fail "Missing $command."; done
 python3 -c 'import sys; assert sys.version_info >= (3, 11)' || fail 'Python 3.11+ is required.'
 for path in /var/lib/datavault /etc/datavault /opt/datavault /opt/datavault-volume; do
@@ -27,7 +27,9 @@ install -d -m 0755 /opt/datavault/current /var/lib/datavault
 install -d -m 0700 /opt/datavault-volume /etc/datavault
 install -d -m 0755 /opt/datavault/current/backend /opt/datavault/current/frontend
 install -m 0644 "$repo"/backend/{main.py,storage.py,vault.py,requirements.txt} /opt/datavault/current/backend/
-install -m 0644 "$repo"/frontend/*.{js,css,html,svg} /opt/datavault/current/frontend/
+for asset in app.js commands.js comparison.css comparison.js config.js index.html mark.svg motion.css motion.js pages.js service.js styles.css views.js; do
+  install -m 0644 "$repo/$asset" /opt/datavault/current/frontend/
+done
 # The system service user must be able to traverse and execute the read-only release bundle.
 (umask 022; python3 -m venv /opt/datavault/current/.venv
  /opt/datavault/current/.venv/bin/pip install --disable-pip-version-check --requirement /opt/datavault/current/backend/requirements.txt)

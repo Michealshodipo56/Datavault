@@ -7,8 +7,7 @@ An independent static ES-module frontend. No backend, database, production backu
 From the repository root:
 
 ```sh
-cd frontend
-python3 -m http.server 5173
+npm start
 ```
 
 Open http://localhost:5173. Use HTTPS on deployed sites: browser SHA-256 and UUID operations require a secure context. Do not open index.html directly using file://.
@@ -27,14 +26,14 @@ See API-CONTRACT.md for the proposed integration interface. Implement the API or
 
 ## Deploy frontend
 
-Use a static host with project root set to frontend and no build command; output directory is ".". Hash navigation requires no SPA rewrite. For Vercel select Other framework and frontend root. Configure apiBase before production deployment. Deployment is not automatic from this README.
+Use the repository root, Other framework, build command `npm run build` and output directory `dist`. Hash navigation requires no SPA rewrite. Configure apiBase before production deployment. Deployment is not automatic from this README.
 
 ## Test
 
 Run npm test for module syntax checks and rendering smoke tests. Browser tests are described in QA.md. Production acceptance must also cover authorization, multi-user isolation, restore integrity, physical storage and recovery objectives.
 
 ## Landing motion
-The vault animates continuously with independent layer drift, signal flow and subtle pointer tilt on fine-pointer devices. The pause button stores a session preference. Motion pauses offscreen and when the document is hidden; reduced-motion users see a static illustration. The public frontend URL is https://datavault-cloud.vercel.app. Local preview storage is origin-scoped: browser data on the previous hostname does not automatically migrate. Use non-sensitive test files only. For server implementation, read ../BACKEND_IMPLEMENTATION.md.
+The vault animates continuously with independent layer drift, signal flow and subtle pointer tilt on fine-pointer devices. The pause button stores a session preference. Motion pauses offscreen and when the document is hidden; reduced-motion users see a static illustration. The public frontend URL is https://datavault-cloud.vercel.app. Local preview storage is origin-scoped: browser data on the previous hostname does not automatically migrate. Use non-sensitive test files only. For server implementation, read BACKEND_IMPLEMENTATION.md.
 
 ### Vercel production → Oracle
 

@@ -1,6 +1,6 @@
 # Frontend release verification
 
-Run from frontend:
+Run from the repository root:
 
 - npm install
 - npm test
