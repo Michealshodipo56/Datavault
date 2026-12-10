@@ -1,7 +1,7 @@
 import {mountMotion} from "./motion.js";
 import {openCommands} from "./commands.js";
 import {mountComparison} from "./comparison.js";
-import {service,preview} from "./service.js";
+import {service,preview,hasSession} from "./service.js";
 import {landing,auth,shell,navItems,esc,icon,button,link,bytes,date,titleCase} from "./views.js";
 import * as pages from "./pages.js";
 const app=document.querySelector("#app"), dialog=document.querySelector("#dialog"), notice=document.querySelector("#notice");
@@ -12,7 +12,7 @@ let disposeMotion=()=>{};
 function render(){
  disposeMotion();disposeMotion=()=>{};
  const r=route();
- if(r==="home"){app.innerHTML=landing();mountComparison(app);disposeMotion=mountMotion(app);return;}
+ if(r==="home"){app.innerHTML=landing(hasSession());mountComparison(app);disposeMotion=mountMotion(app);return;}
  if(r==="login"||r==="register"){app.innerHTML=auth(r);return;}
  if(!navItems.some(x=>x[0]===r)){app.innerHTML='<main class="wrap section" id="main"><h1>Page not found</h1><p>That location is not available.</p>'+link("Return home","")+'</main>';return;}
  if(!state){app.innerHTML=shell(r,'<div class="panel" role="status">Loading workspace…</div>');return;}
@@ -22,10 +22,11 @@ function render(){
 async function navigate(){
  const token=++routeToken;
  if(dialog.open)dialog.close();
+ if(navItems.some(x=>x[0]===route())&&!hasSession()){state=null;location.replace("#/login");return;}
  render();window.scrollTo(0,0);
  if(navItems.some(x=>x[0]===route())&&!state){
   try{const result=await service.load();if(token!==routeToken)return;state=result;render();}
-  catch(e){if(token!==routeToken)return;app.innerHTML=shell(route(),'<div class="panel"><h2>Workspace unavailable</h2><p>'+esc(e.message)+'</p><div class="actions">'+button("Retry","retry")+(!preview?link("Sign in","login","outline"):"")+'</div></div>');}
+  catch(e){if(token!==routeToken)return;if(e.status===401&&!preview){state=null;location.replace("#/login");return;}app.innerHTML=shell(route(),'<div class="panel"><h2>Workspace unavailable</h2><p>'+esc(e.message)+'</p><div class="actions">'+button("Retry","retry")+(!preview?link("Sign in","login","outline"):"")+'</div></div>');}
  }
 }
 function show(title,body,submitLabel="Confirm",kind="confirm",danger=false){
@@ -50,7 +51,7 @@ async function run(task,message){
  const controls=[...document.querySelectorAll("button:not(:disabled)")];controls.forEach(b=>b.disabled=true);
  app.setAttribute("aria-busy","true");
  try{const result=await task();if(result&&result.files&&result.backups)state=result;if(dialog.open)dialog.close();render();if(message)toast(message);return true;}
- catch(e){toast(e.message||"Something went wrong.");return false;}
+ catch(e){if(e.status===401&&!preview&&!hasSession()){state=null;if(dialog.open)dialog.close();location.replace("#/login");}toast(e.message||"Something went wrong.");return false;}
  finally{busy=false;app.removeAttribute("aria-busy");controls.forEach(b=>b.disabled=false);}
 }
 function openUpload(){show("Add files",'<p>Choose files to add to your source library. '+(preview?"Use non-sensitive files under 25 MB each.":"Files are uploaded to your connected server.")+'</p><label class="drop" id="drop">Drop files here or browse<br><input type="file" id="upload-input" multiple aria-label="Choose files"></label><div class="upload-summary" id="file-selection" aria-live="polite"><p class="hint">No files selected.</p></div>',"Add files","upload");drawPendingFiles();}

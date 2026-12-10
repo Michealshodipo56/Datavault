@@ -35,3 +35,9 @@ Run npm test for module syntax checks and rendering smoke tests. Browser tests a
 
 ## Landing motion
 The vault animates continuously with independent layer drift, signal flow and subtle pointer tilt on fine-pointer devices. The pause button stores a session preference. Motion pauses offscreen and when the document is hidden; reduced-motion users see a static illustration. The public frontend URL is https://datavault-cloud.vercel.app. Local preview storage is origin-scoped: browser data on the previous hostname does not automatically migrate. Use non-sensitive test files only. For server implementation, read ../BACKEND_IMPLEMENTATION.md.
+
+### Vercel production → Oracle
+
+The canonical Vercel origin `https://datavault-cloud.vercel.app` loads the Oracle API directly over HTTPS. Configure that exact origin in the Oracle DataVault service's `DATAVAULT_ORIGINS` list before deploying the frontend. Cross-origin requests use the short-lived bearer token in memory and omit cookies. Files go directly between the browser and Oracle, not through Vercel. Local development and other origins remain local previews. To view old browser-only data after activating the Vercel integration, use `https://datavault-cloud.vercel.app/?preview=1#/overview` on the original browser; local preview records are not automatically uploaded.
+
+Before rolling out, confirm an OPTIONS request to `/api/v1/files` carrying the exact Vercel Origin, POST method and Authorization header returns 200 with the exact Access-Control-Allow-Origin. Validate the browser sign-in and file flow with existing test credentials where available.

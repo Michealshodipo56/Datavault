@@ -76,11 +76,26 @@ const local={
  signUp:async()=>{throw new Error("Authentication requires the backend. Use the local preview instead.");},
  signOut:async()=>{}
 };
+// Keep short-lived session tokens in memory. Never put them in URLs or storage.
+let accessToken = "";
 async function request(path,method="GET",body){
  const isForm=body instanceof FormData;
- const response=await fetch(base+path,{method,credentials:"include",headers:body&&!isForm?{"Content-Type":"application/json"}:undefined,body:body?(isForm?body:JSON.stringify(body)):undefined});
- if(!response.ok){let message="Request failed ("+response.status+")";try{const data=await response.json();if(typeof data.message==="string")message=data.message;}catch{}throw new Error(message);}
+ const headers=new Headers();
+ if(body&&!isForm)headers.set("Content-Type","application/json");
+ if(accessToken)headers.set("Authorization","Bearer "+accessToken);
+ const response=await fetch(base+path,{method,credentials:"omit",cache:"no-store",headers,body:body?(isForm?body:JSON.stringify(body)):undefined});
+ if(!response.ok){
+  if(response.status===401&&!path.startsWith("/auth/"))accessToken="";
+  let message="Request failed ("+response.status+")";
+  try{const data=await response.json();if(typeof data.message==="string")message=data.message;}catch{}
+  throw Object.assign(new Error(message),{status:response.status});
+ }
  return response;
+}
+async function signIn(path,data){
+ const result=await json(path,"POST",data);
+ if(typeof result.accessToken!=="string"||!result.accessToken)throw new Error("The server did not return a session.");
+ accessToken=result.accessToken;
 }
 const json=async (...args)=>(await request(...args)).json();
 const remote={
@@ -93,8 +108,9 @@ const remote={
  verify:id=>json("/backups/"+encodeURIComponent(id)+"/verify","POST"),
  removeBackup:id=>json("/backups/"+encodeURIComponent(id),"DELETE"),
  saveSettings:data=>json("/settings","PATCH",data),
- signIn:data=>json("/auth/login","POST",data),
- signUp:data=>json("/auth/register","POST",data),
- signOut:()=>request("/auth/logout","POST")
+ signIn:data=>signIn("/auth/login",data),
+ signUp:data=>signIn("/auth/register",data),
+ signOut:async()=>{if(accessToken)await request("/auth/logout","POST");accessToken="";}
 };
+export const hasSession=()=>preview||Boolean(accessToken);
 export const service=preview?local:remote;
