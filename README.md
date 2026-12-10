@@ -1,8 +1,23 @@
+<div align="center">
+  <a href="https://datavault-cloud.vercel.app/"><img src="social-preview.jpg" alt="DataVault project preview" width="900"></a>
+
 # DataVault
 
-DataVault is a file-level backup and recovery web application with a static JavaScript frontend and an isolated Python/FastAPI backend hosted on Oracle Cloud.
+**Back up. Recover.**
 
-**Live website:** https://datavault-cloud.vercel.app
+[![Open live site](https://img.shields.io/badge/Open%20live%20site-C0E65E?style=for-the-badge&logo=vercel&logoColor=121212)](https://datavault-cloud.vercel.app/)
+
+</div>
+
+File-level backup and recovery web app with encrypted storage, recovery points, integrity checks and file restoration.
+
+## At a glance
+
+| Explore | What it does |
+| --- | --- |
+| **Back up** | Create full, incremental or differential recovery points. |
+| **Verify** | Check backup integrity and review recovery points before restoring. |
+| **Restore** | Recover earlier file versions; this is a single-node file backup tool. |
 
 ## Features
 
@@ -18,7 +33,15 @@ The frontend source, styles, entry point and package configuration are at the re
 
 ## Local development
 
-Run `npm install`, `npm test` and `npm start` from the repository root. Open http://localhost:5173. Local preview uses browser-local data; never use it as the only copy of important files. For a connected local instance see [backend setup](backend/README.md).
+Run these commands from the repository root:
+
+```sh
+npm install
+npm test
+npm start
+```
+
+Open [localhost:5173](http://localhost:5173). Local preview uses browser-local data; never use it as the only copy of important files. For a connected local instance see [backend setup](backend/README.md).
 
 ## Deployment
 
