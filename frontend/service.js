@@ -76,8 +76,18 @@ const local={
  signUp:async()=>{throw new Error("Authentication requires the backend. Use the local preview instead.");},
  signOut:async()=>{}
 };
-// Keep short-lived session tokens in memory. Never put them in URLs or storage.
-let accessToken = "";
+// Keep the server-issued session for this tab across reloads; never use URLs or localStorage.
+const sessionKey = "datavault-session:" + base;
+function readSession(){
+ if(preview)return "";
+ try{return globalThis.sessionStorage.getItem(sessionKey)||"";}catch{return "";}
+}
+let accessToken = readSession();
+function setSession(token){
+ accessToken=token;
+ if(preview)return;
+ try{if(token)globalThis.sessionStorage.setItem(sessionKey,token);else globalThis.sessionStorage.removeItem(sessionKey);}catch{}
+}
 async function request(path,method="GET",body){
  const isForm=body instanceof FormData;
  const headers=new Headers();
@@ -85,7 +95,7 @@ async function request(path,method="GET",body){
  if(accessToken)headers.set("Authorization","Bearer "+accessToken);
  const response=await fetch(base+path,{method,credentials:"omit",cache:"no-store",headers,body:body?(isForm?body:JSON.stringify(body)):undefined});
  if(!response.ok){
-  if(response.status===401&&!path.startsWith("/auth/"))accessToken="";
+  if(response.status===401&&!["/auth/login","/auth/register"].includes(path))setSession("");
   let message="Request failed ("+response.status+")";
   try{const data=await response.json();if(typeof data.message==="string")message=data.message;}catch{}
   throw Object.assign(new Error(message),{status:response.status});
@@ -95,7 +105,7 @@ async function request(path,method="GET",body){
 async function signIn(path,data){
  const result=await json(path,"POST",data);
  if(typeof result.accessToken!=="string"||!result.accessToken)throw new Error("The server did not return a session.");
- accessToken=result.accessToken;
+ setSession(result.accessToken);
 }
 const json=async (...args)=>(await request(...args)).json();
 const remote={
@@ -110,7 +120,7 @@ const remote={
  saveSettings:data=>json("/settings","PATCH",data),
  signIn:data=>signIn("/auth/login",data),
  signUp:data=>signIn("/auth/register",data),
- signOut:async()=>{if(accessToken)await request("/auth/logout","POST");accessToken="";}
+ signOut:async()=>{if(accessToken)await request("/auth/logout","POST");setSession("");}
 };
 export const hasSession=()=>preview||Boolean(accessToken);
 export const service=preview?local:remote;
