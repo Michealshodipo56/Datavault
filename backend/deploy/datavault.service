@@ -1,0 +1,31 @@
+[Unit]
+Description=DataVault file backup API
+After=network.target
+RequiresMountsFor=/var/lib/datavault
+ConditionPathIsMountPoint=/var/lib/datavault
+
+[Service]
+Type=simple
+User=datavault
+Group=datavault
+WorkingDirectory=/opt/datavault/current/backend
+EnvironmentFile=/etc/datavault/service.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/datavault/current/.venv/bin/uvicorn main:create_app --factory --host 127.0.0.1 --port 8090 --proxy-headers --forwarded-allow-ips 127.0.0.1 --limit-concurrency 8 --no-access-log
+Restart=on-failure
+RestartSec=3s
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/lib/datavault
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=128M,mode=1777
+MemoryMax=384M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=Process due DataVault backup schedules
+RequiresMountsFor=/var/lib/datavault
+ConditionPathIsMountPoint=/var/lib/datavault
+
+[Service]
+Type=oneshot
+User=datavault
+Group=datavault
+WorkingDirectory=/opt/datavault/current/backend
+EnvironmentFile=/etc/datavault/service.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/datavault/current/.venv/bin/python main.py schedule
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/var/lib/datavault
+MemoryMax=128M
